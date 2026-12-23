@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurateur couleur 3D - Test GLB</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
+  <style>
+    :root { color-scheme: light; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5f8; color: #172033; }
+    main { width: min(1050px, calc(100% - 32px)); margin: 32px auto; }
+    header { margin-bottom: 20px; }
+    .eyebrow { color: #53627b; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 750; }
+    h1 { margin: 8px 0; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; }
+    h2 { margin: 0 0 12px; font-size: 19px; }
+    .intro { color: #53627b; line-height: 1.6; margin: 0; max-width: 760px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(270px, .75fr); gap: 18px; align-items: start; }
+    .panel { overflow: hidden; border: 1px solid #dce2eb; background: white; border-radius: 20px; box-shadow: 0 12px 35px rgba(29, 42, 65, .08); }
+    model-viewer { display: block; width: 100%; height: min(62vh, 570px); min-height: 340px; background: radial-gradient(circle at 50% 42%, #ffffff 0, #edf1f6 72%); --poster-color: transparent; }
+    .below { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 18px; border-top: 1px solid #e5e9f0; }
+    .pill { display: inline-block; background: #eef2ff; color: #3346a8; border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 750; }
+    .hint, .small { font-size: 13px; color: #53627b; line-height: 1.55; }
+    .controls { padding: 20px; }
+    label { display: block; margin-bottom: 8px; font-weight: 700; font-size: 14px; }
+    select, button { font: inherit; }
+    select { width: 100%; min-height: 44px; border: 1px solid #cbd5e1; background: white; border-radius: 10px; padding: 9px 12px; color: #172033; }
+    .swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 14px 0; }
+    .swatch { display: flex; align-items: center; gap: 9px; min-height: 43px; border: 1px solid #d7deea; border-radius: 10px; background: #fff; padding: 8px 10px; cursor: pointer; text-align: left; color: #172033; }
+    .swatch:hover { border-color: #64748b; background: #f8fafc; }
+    .swatch:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+    .dot { width: 21px; height: 21px; border-radius: 50%; background: var(--swatch); border: 1px solid rgba(15, 23, 42, .22); flex: 0 0 21px; }
+    .reset { width: 100%; min-height: 43px; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; font-weight: 750; background: #172033; color: white; }
+    .reset:hover { background: #2d3b53; }
+    .status { margin: 13px 0 0; padding: 10px 12px; border-radius: 10px; background: #f1f5f9; color: #334155; font-size: 13px; line-height: 1.5; min-height: 42px; }
+    .notice { margin-top: 14px; padding: 13px 14px; border-radius: 12px; background: #fff7e6; border: 1px solid #f2d49b; color: #754c05; font-size: 13px; line-height: 1.55; }
+    .checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 18px; }
+    .check { background: white; border: 1px solid #dce2eb; border-radius: 14px; padding: 14px 16px; line-height: 1.5; font-size: 14px; }
+    .check strong { display: block; margin-bottom: 4px; }
+    code { background: #f0f3f8; padding: 2px 5px; border-radius: 5px; }
+    footer { color: #64718a; font-size: 12px; margin-top: 18px; line-height: 1.6; }
+    @media (max-width: 760px) { main { margin: 20px auto; } .layout { grid-template-columns: 1fr; } model-viewer { min-height: 300px; height: 52vh; } .controls { padding: 17px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">Atelier 3D · étape 3</div>
+      <h1>Mon configurateur de couleurs 3D</h1>
+      <p class="intro">Choisis un matériau, puis clique sur une couleur pour voir le changement directement sur le modèle. Cette démo utilise le GLB nommé <code>model.glb</code>.</p>
+    </header>
+
+    <div class="layout">
+      <section class="panel" aria-label="Visualiseur 3D">
+        <model-viewer id="viewer"
+          src="./model.glb"
+          alt="Aperçu interactif du modèle 3D"
+          camera-controls
+          auto-rotate
+          shadow-intensity="1"
+          exposure="1"
+          environment-image="neutral"
+          interaction-prompt="auto"
+          loading="eager">
+          <div slot="poster" style="padding:24px;text-align:center">Chargement du modèle 3D…</div>
+          <div slot="error" style="padding:24px;text-align:center">Le modèle n’a pas pu être chargé. Vérifie le nom model.glb et la console du navigateur.</div>
+        </model-viewer>
+        <div class="below">
+          <span class="pill">GLB · configurateur de démonstration</span>
+          <span class="hint">Tourner : clic-glisser · Zoom : molette / pincement</span>
+        </div>
+      </section>
+
+      <section class="panel controls" aria-label="Contrôles de couleur">
+        <h2>Personnaliser le matériau</h2>
+        <label for="materialSelect">1. Matériau à modifier</label>
+        <select id="materialSelect" disabled>
+          <option>Chargement des matériaux…</option>
+        </select>
+        <p class="small">Choisis le matériau qui correspond à la partie de l'objet que tu veux recolorer.</p>
+
+        <label>2. Choisir une couleur</label>
+        <div class="swatches" id="swatches">
+          <button class="swatch" type="button" data-color="#f4f1e8" aria-label="Appliquer ivoire"><span class="dot" style="--swatch:#f4f1e8"></span>Ivoire</button>
+          <button class="swatch" type="button" data-color="#242424" aria-label="Appliquer noir"><span class="dot" style="--swatch:#242424"></span>Noir</button>
+          <button class="swatch" type="button" data-color="#c9463d" aria-label="Appliquer rouge"><span class="dot" style="--swatch:#c9463d"></span>Rouge</button>
+          <button class="swatch" type="button" data-color="#3267b2" aria-label="Appliquer bleu"><span class="dot" style="--swatch:#3267b2"></span>Bleu</button>
+          <button class="swatch" type="button" data-color="#4c8b62" aria-label="Appliquer vert"><span class="dot" style="--swatch:#4c8b62"></span>Vert</button>
+          <button class="swatch" type="button" data-color="#d6a94f" aria-label="Appliquer doré"><span class="dot" style="--swatch:#d6a94f"></span>Or</button>
+        </div>
+        <button id="resetBtn" class="reset" type="button" disabled>Restaurer la couleur d’origine</button>
+        <p id="status" class="status" role="status" aria-live="polite">En attente du chargement du modèle…</p>
+        <div class="notice"><strong>À savoir :</strong> la couleur de base teinte aussi la texture existante. Pour un résultat propre, cette méthode fonctionne mieux sur un matériau blanc/neutre. Si tout l’objet change en même temps, il possède peut-être un seul matériau partagé.</div>
+      </section>
+    </div>
+
+    <section class="checklist" aria-label="Points à vérifier">
+      <div class="check"><strong>1. Choix du matériau</strong>Le menu doit afficher les matériaux détectés dans le fichier GLB.</div>
+      <div class="check"><strong>2. Changement de couleur</strong>La couleur doit changer sur la partie utilisant le matériau sélectionné.</div>
+      <div class="check"><strong>3. Texture et détails</strong>Vérifie que les motifs, le relief et les détails restent visuellement acceptables.</div>
+      <div class="check"><strong>4. Résultat réel</strong>Teste localement puis sur ta page GitHub Pages et sur un smartphone.</div>
+    </section>
+
+    <footer>
+      Si le modèle ne s'affiche pas, le fichier doit se nommer exactement <code>model.glb</code> et se trouver à côté de <code>index.html</code>. La bibliothèque model-viewer est chargée depuis Internet ; une connexion est nécessaire.
+    </footer>
+  </main>
+
+  <script type="module">
+    const viewer = document.querySelector('#viewer');
+    const materialSelect = document.querySelector('#materialSelect');
+    const status = document.querySelector('#status');
+    const resetBtn = document.querySelector('#resetBtn');
+    const swatchButtons = [...document.querySelectorAll('[data-color]')];
+    let originalColors = [];
+
+    function getSelectedMaterial() {
+      if (!viewer.model || !materialSelect.value) return null;
+      const index = Number(materialSelect.value);
+      return viewer.model.materials[index] || null;
+    }
+
+    viewer.addEventListener('load', () => {
+      const materials = viewer.model?.materials ?? [];
+      materialSelect.innerHTML = '';
+      originalColors = [];
+
+      if (materials.length === 0) {
+        materialSelect.disabled = true;
+        resetBtn.disabled = true;
+        status.textContent = 'Aucun matériau accessible n’a été trouvé dans ce modèle.';
+        return;
+      }
+
+      materials.forEach((material, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = `${index + 1}. ${material.name?.trim() || `Matériau ${index + 1}`}`;
+        materialSelect.appendChild(option);
+        const factor = material.pbrMetallicRoughness?.baseColorFactor;
+        originalColors[index] = factor ? Array.from(factor) : [1, 1, 1, 1];
+      });
+
+      materialSelect.disabled = false;
+      resetBtn.disabled = false;
+      status.textContent = `${materials.length} matériau(x) détecté(s). Choisis-en un, puis clique sur une couleur.`;
+    });
+
+    swatchButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const material = getSelectedMaterial();
+        if (!material) {
+          status.textContent = 'Attends que le modèle ait fini de charger.';
+          return;
+        }
+        material.pbrMetallicRoughness.setBaseColorFactor(button.dataset.color);
+        const materialName = material.name?.trim() || `Matériau ${Number(materialSelect.value) + 1}`;
+        status.textContent = `Couleur ${button.textContent.trim()} appliquée à « ${materialName} ».`;
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      const index = Number(materialSelect.value);
+      const material = getSelectedMaterial();
+      if (!material || !originalColors[index]) return;
+      material.pbrMetallicRoughness.setBaseColorFactor(originalColors[index]);
+      const materialName = material.name?.trim() || `Matériau ${index + 1}`;
+      status.textContent = `Couleur d’origine restaurée pour « ${materialName} ».`;
+    });
+
+    materialSelect.addEventListener('change', () => {
+      const material = getSelectedMaterial();
+      if (material) {
+        const materialName = material.name?.trim() || `Matériau ${Number(materialSelect.value) + 1}`;
+        status.textContent = `Matériau sélectionné : « ${materialName} ». Choisis une couleur.`;
+      }
+    });
+  </script>
+</body>
+</html>
