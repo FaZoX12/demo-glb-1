@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurateur couleur 3D</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #fff; color: #121212; font-family: Assistant, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { display: flex; flex-direction: column; }
+    model-viewer { display: block; flex: 1; width: 100%; min-height: 0; background: #fff; --poster-color: #fff; }
+    .message { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 14px; color: #666; }
+    /* Panneau visible seulement quand la page est ouverte hors de Shopify */
+    .panel { display: none; padding: 16px; border-top: 1px solid #eee; text-align: center; }
+    body.standalone .panel { display: block; }
+    .options { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    button, select { font: inherit; font-size: 14px; letter-spacing: .04em; min-height: 36px; padding: 6px 18px; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; color: #121212; cursor: pointer; }
+    button:hover, select:hover { border-color: #121212; }
+    button[aria-pressed="true"] { background: #000; border-color: #000; color: #fff; }
+    button:focus-visible, select:focus-visible { outline: 2px solid #121212; outline-offset: 2px; }
+    select { margin-bottom: 12px; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <model-viewer id="viewer" src="./model.glb" alt="Aperçu 3D interactif du produit"
+    camera-controls auto-rotate shadow-intensity="1" exposure="1"
+    environment-image="neutral" touch-action="pan-y" loading="eager">
+    <div slot="poster" class="message">Chargement du modèle 3D…</div>
+    <div slot="error" class="message">Le modèle 3D n’a pas pu être chargé.</div>
+  </model-viewer>
+
+  <div class="panel">
+    <select id="materialSelect" aria-label="Matériau à recolorer" disabled></select>
+    <div class="options" id="options"></div>
+  </div>
+
+  <script type="module">
+    const COLORS = {
+      ivoire: { label: 'Ivoire', hex: '#f4f1e8' },
+      noir:   { label: 'Noir',   hex: '#242424' },
+      rouge:  { label: 'Rouge',  hex: '#c9463d' },
+      bleu:   { label: 'Bleu',   hex: '#3267b2' },
+      vert:   { label: 'Vert',   hex: '#4c8b62' },
+      or:     { label: 'Or',     hex: '#d6a94f' }
+    };
+    // Numéro du matériau recoloré dans Shopify (0 = le premier du modèle).
+    const DEFAULT_MATERIAL = 0;
+
+    const viewer = document.querySelector('#viewer');
+    const materialSelect = document.querySelector('#materialSelect');
+    const options = document.querySelector('#options');
+    const embedded = window.parent !== window;
+    if (!embedded) document.body.classList.add('standalone');
+
+    let materialIndex = DEFAULT_MATERIAL;
+    let pendingColor = null;
+    const originals = [];
+    let loaded = false;
+
+    function applyColor(key) {
+      if (!Object.hasOwn(COLORS, key)) return;
+      pendingColor = key;
+      if (!loaded) return; // sera appliquée à la fin du chargement
+      const material = viewer.model.materials[materialIndex];
+      if (!material) return;
+      material.pbrMetallicRoughness.setBaseColorFactor(COLORS[key].hex);
+      options.querySelectorAll('button[data-key]').forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+    }
+
+    function addButton(text, key, onClick) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      if (key) { button.dataset.key = key; button.setAttribute('aria-pressed', 'false'); }
+      button.addEventListener('click', onClick);
+      options.appendChild(button);
+    }
+
+    Object.entries(COLORS).forEach(([key, color]) =>
+      addButton(color.label, key, () => applyColor(key)));
+
+    addButton('Couleur d’origine', null, () => {
+      pendingColor = null;
+      const material = loaded && viewer.model.materials[materialIndex];
+      if (material) material.pbrMetallicRoughness.setBaseColorFactor(originals[materialIndex]);
+      options.querySelectorAll('button[data-key]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    });
+
+    materialSelect.addEventListener('change', () => { materialIndex = Number(materialSelect.value); });
+
+    viewer.addEventListener('load', () => {
+      loaded = true;
+      materialSelect.innerHTML = '';
+      viewer.model.materials.forEach((material, index) => {
+        originals[index] = Array.from(material.pbrMetallicRoughness.baseColorFactor);
+        materialSelect.add(new Option(material.name || `Matériau ${index + 1}`, index));
+      });
+      materialSelect.value = String(materialIndex);
+      materialSelect.disabled = false;
+      if (pendingColor) applyColor(pendingColor);
+    });
+
+    // La couleur choisie avec les boutons Shopify arrive ici.
+    window.addEventListener('message', (event) => {
+      if (!embedded || event.source !== window.parent) return;
+      if (event.data?.type !== 'FAZOX_SET_COLOR') return;
+      applyColor(event.data.color);
+    });
+
+    // Signale à Shopify que le visualiseur est prêt à recevoir la couleur.
+    if (embedded) window.parent.postMessage({ type: 'FAZOX_VIEWER_READY' }, '*');
+  </script>
+</body>
+</html>
