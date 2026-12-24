@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -81,12 +82,12 @@
 
         <label>2. Choisir une couleur</label>
         <div class="swatches" id="swatches">
-          <button class="swatch" type="button" data-color="#f4f1e8" aria-label="Appliquer ivoire"><span class="dot" style="--swatch:#f4f1e8"></span>Ivoire</button>
-          <button class="swatch" type="button" data-color="#242424" aria-label="Appliquer noir"><span class="dot" style="--swatch:#242424"></span>Noir</button>
-          <button class="swatch" type="button" data-color="#c9463d" aria-label="Appliquer rouge"><span class="dot" style="--swatch:#c9463d"></span>Rouge</button>
-          <button class="swatch" type="button" data-color="#3267b2" aria-label="Appliquer bleu"><span class="dot" style="--swatch:#3267b2"></span>Bleu</button>
-          <button class="swatch" type="button" data-color="#4c8b62" aria-label="Appliquer vert"><span class="dot" style="--swatch:#4c8b62"></span>Vert</button>
-          <button class="swatch" type="button" data-color="#d6a94f" aria-label="Appliquer doré"><span class="dot" style="--swatch:#d6a94f"></span>Or</button>
+          <button class="swatch" type="button" data-color="#f4f1e8" data-name="Ivoire" aria-label="Appliquer ivoire"><span class="dot" style="--swatch:#f4f1e8"></span>Ivoire</button>
+          <button class="swatch" type="button" data-color="#242424" data-name="Noir" aria-label="Appliquer noir"><span class="dot" style="--swatch:#242424"></span>Noir</button>
+          <button class="swatch" type="button" data-color="#c9463d" data-name="Rouge" aria-label="Appliquer rouge"><span class="dot" style="--swatch:#c9463d"></span>Rouge</button>
+          <button class="swatch" type="button" data-color="#3267b2" data-name="Bleu" aria-label="Appliquer bleu"><span class="dot" style="--swatch:#3267b2"></span>Bleu</button>
+          <button class="swatch" type="button" data-color="#4c8b62" data-name="Vert" aria-label="Appliquer vert"><span class="dot" style="--swatch:#4c8b62"></span>Vert</button>
+          <button class="swatch" type="button" data-color="#d6a94f" data-name="Or" aria-label="Appliquer doré"><span class="dot" style="--swatch:#d6a94f"></span>Or</button>
         </div>
         <button id="resetBtn" class="reset" type="button" disabled>Restaurer la couleur d’origine</button>
         <p id="status" class="status" role="status" aria-live="polite">En attente du chargement du modèle…</p>
@@ -114,6 +115,18 @@
     const swatchButtons = [...document.querySelectorAll('[data-color]')];
     let originalColors = [];
 
+    // Envoie le choix de couleur à la page Shopify qui contient l'iframe.
+    // Shopify doit encore recevoir et traiter ce message pour relier
+    // la couleur à une variante et au panier.
+    function notifyShopifyColor(colorName) {
+      if (window.parent === window) return;
+
+      window.parent.postMessage({
+        type: 'FAZOX_COLOR_SELECTED',
+        color: colorName
+      }, '*');
+    }
+
     function getSelectedMaterial() {
       if (!viewer.model || !materialSelect.value) return null;
       const index = Number(materialSelect.value);
@@ -137,6 +150,7 @@
         option.value = String(index);
         option.textContent = `${index + 1}. ${material.name?.trim() || `Matériau ${index + 1}`}`;
         materialSelect.appendChild(option);
+
         const factor = material.pbrMetallicRoughness?.baseColorFactor;
         originalColors[index] = factor ? Array.from(factor) : [1, 1, 1, 1];
       });
@@ -149,27 +163,43 @@
     swatchButtons.forEach((button) => {
       button.addEventListener('click', () => {
         const material = getSelectedMaterial();
+
         if (!material) {
           status.textContent = 'Attends que le modèle ait fini de charger.';
           return;
         }
+
+        // Conserve la fonction originale : recolorer le matériau sélectionné.
         material.pbrMetallicRoughness.setBaseColorFactor(button.dataset.color);
+
+        const colorName = button.dataset.name;
         const materialName = material.name?.trim() || `Matériau ${Number(materialSelect.value) + 1}`;
-        status.textContent = `Couleur ${button.textContent.trim()} appliquée à « ${materialName} ».`;
+
+        status.textContent = `Couleur ${colorName} appliquée à « ${materialName} ».`;
+
+        // NOUVEAU : transmet le nom exact de la couleur à Shopify.
+        notifyShopifyColor(colorName);
       });
     });
 
     resetBtn.addEventListener('click', () => {
       const index = Number(materialSelect.value);
       const material = getSelectedMaterial();
+
       if (!material || !originalColors[index]) return;
+
       material.pbrMetallicRoughness.setBaseColorFactor(originalColors[index]);
+
       const materialName = material.name?.trim() || `Matériau ${index + 1}`;
       status.textContent = `Couleur d’origine restaurée pour « ${materialName} ».`;
+
+      // La réinitialisation ne sélectionne pas de variante Shopify :
+      // elle restaure uniquement l'apparence du modèle 3D.
     });
 
     materialSelect.addEventListener('change', () => {
       const material = getSelectedMaterial();
+
       if (material) {
         const materialName = material.name?.trim() || `Matériau ${Number(materialSelect.value) + 1}`;
         status.textContent = `Matériau sélectionné : « ${materialName} ». Choisis une couleur.`;
